@@ -9,8 +9,8 @@ import argparse, csv, random, shutil
 from collections import defaultdict
 from pathlib import Path
 
-CLASSES={"Abdomen":"Fetal abdomen","Brain":"Fetal brain","Femur":"Fetal femur",
-         "Thorax":"Fetal thorax","Maternal cervix":"Maternal cervix","Other":"Other"}
+CLASSES={"fetal abdomen":"Fetal abdomen","fetal brain":"Fetal brain","fetal femur":"Fetal femur",
+         "fetal thorax":"Fetal thorax","maternal cervix":"Maternal cervix","other":"Other"}
 
 def main():
     p=argparse.ArgumentParser()
@@ -33,7 +33,7 @@ def main():
     for row in rows:
         plane=row["Plane"]
         # Source labels can include Fetal prefix; normalize to the six class names.
-        label=plane.replace("Fetal ","").strip()
+        label=plane.strip().casefold()
         if label not in CLASSES: raise ValueError(f"Unexpected Plane label: {plane}")
         row["_label"]=CLASSES[label]
         patients[row["Patient_num"]].append(row)
