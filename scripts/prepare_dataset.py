@@ -20,6 +20,8 @@ def main():
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--copy",action="store_true",help="Copy images; default creates hardlinks where possible.")
     a=p.parse_args()
+    if not 0 < a.val_fraction < 1:
+        p.error("--val-fraction must be strictly between 0 and 1")
     root=Path(a.data_root); imgdir=root/"Images"
     csvs=list(root.glob("*.csv"))
     if not csvs: raise FileNotFoundError(f"No metadata CSV found in {root}")
@@ -39,11 +41,20 @@ def main():
         patients[row["Patient_num"]].append(row)
     train_patients=sorted({r["Patient_num"] for r in rows if r["Train"] in {"1","True","true"}})
     test_patients=sorted({r["Patient_num"] for r in rows if r["Train"] in {"0","False","false"}})
+    overlap=set(train_patients) & set(test_patients)
+    if overlap:
+        raise ValueError(f"Patient IDs occur in both source Train and Test partitions: {sorted(overlap)[:10]}")
+    if len(train_patients) < 2:
+        raise ValueError("At least two source-training patients are required to create train and validation splits.")
     rng=random.Random(a.seed); rng.shuffle(train_patients)
-    n_val=max(1,round(len(train_patients)*a.val_fraction))
+    n_val=min(len(train_patients)-1, max(1,round(len(train_patients)*a.val_fraction)))
     val_patients=set(train_patients[:n_val]); train_patients=set(train_patients[n_val:])
     splits={"train":train_patients,"val":val_patients,"test":set(test_patients)}
+    if not splits["test"]:
+        raise ValueError("The metadata contains no patients assigned to the source Test partition.")
     out=Path(a.output_dir)
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(f"Output directory is not empty: {out}. Choose a fresh --output-dir to avoid mixing old and new splits.")
     counts=defaultdict(int); missing=[]
     for split,ids in splits.items():
         for patient in ids:
