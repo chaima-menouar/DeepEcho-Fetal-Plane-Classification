@@ -1,0 +1,4 @@
+runtime,device,batch_size,image_size,warmup_iterations,timed_iterations,mean_ms_per_batch,p50_ms_per_batch,p95_ms_per_batch,images_per_second,max_abs_logit_error_vs_pytorch,status
+PyTorch,not_measured,1,224,,,,,,,,pending
+ONNX Runtime,CPU,1,224,,,,,1.689301e-06,parity_passed_latency_pending
+TensorRT,not_built,1,224,,,,,,,not_available_in_inspected_artifacts
