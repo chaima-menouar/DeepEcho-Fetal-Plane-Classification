@@ -1,11 +1,10 @@
 # Experimental results
 
-This directory stores generated, dataset-specific results. No scores are committed until the corresponding experiment has actually completed.
+The following files contain the saved held-out test outputs:
+- `test_metrics.json`: test accuracy, macro precision/recall/F1, sample count and checkpoint epoch.
+- `test_classification_report.txt`: per-class precision, recall, F1 and support.
+- `runtime_comparison.md` and `runtime_comparison.csv`: measured parity evidence and explicitly pending latency/TensorRT measurements.
 
-Expected outputs:
-- `metrics.json`: held-out test metrics and per-class report
-- `confusion_matrix.png`: held-out confusion matrix
-- `runtime_comparison.csv`: PyTorch / ONNX Runtime / TensorRT latency and output-agreement measurements
-- `class_counts.csv`: per-split class counts
+The confusion matrix is stored in the linked Google Drive reports folder with the model artifacts. The two ONNX files (`deepecho.onnx` and `deepecho.onnx.data`) must be kept together. Do not commit the dataset, raw ultrasound images, or checkpoint weights unless licensing and assessment instructions explicitly permit it.
 
-Record the dataset source/version, patient-level split policy, random seed, software versions, GPU model, image size, batch size and exact commands. Do not include patient-identifiable information or raw ultrasound images.
+Current evidence: test set n=1,898; accuracy=95.47%; macro F1=94.88%. ONNX Runtime parity passed with maximum absolute logit error 1.689301e-06 in the saved validation output. Latency measurements and TensorRT engine validation are not yet available.
