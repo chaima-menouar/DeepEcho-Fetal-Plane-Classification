@@ -8,7 +8,7 @@ A reproducible baseline for classifying fetal ultrasound images into anatomical-
 
 - Dataset layout checks and deterministic preprocessing
 - Transfer-learning classifier (ResNet-18 by default)
-- Training with class weighting, early stopping and best-checkpoint saving
+- Training with AdamW optimization and best-validation checkpoint saving
 - Test evaluation: accuracy, macro precision/recall/F1, confusion matrix and per-class report
 - ONNX export with dynamic batch dimension
 - Optional TensorRT engine build and inference scripts
@@ -70,7 +70,7 @@ The best validation checkpoint, class mapping and training history are saved und
 python -m deepecho.evaluate --data-dir data --checkpoint artifacts/best.pt --split test --output-dir reports
 ```
 
-The script writes a JSON metrics file, a text classification report and a confusion-matrix PNG. Reported metrics are generated only when you run the script on your own held-out test set; no benchmark result is claimed in this repository.
+The script writes a JSON metrics file, a text classification report and a confusion-matrix PNG. A saved experiment summary is available in `results/EXPERIMENT_SUMMARY.md`; its dataset and reproducibility caveats must be read before citing the metrics.
 
 ## 5. Export ONNX
 
