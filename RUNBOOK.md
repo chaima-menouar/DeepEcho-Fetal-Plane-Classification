@@ -1,22 +1,18 @@
 # DeepEcho runbook and current execution status
 
-## What can run automatically in GitHub
+## Current saved run
 
-Every push and pull request runs syntax checks and the lightweight test suite through GitHub Actions. Standard GitHub-hosted runners are CPU machines; they do not provide a general-purpose CUDA GPU for this training workload.
+The saved Drive artifacts contain a ResNet-18 checkpoint, 15-epoch history, class map, held-out test report and ONNX export. Test set: 1,898 images; accuracy 95.47%; macro F1 94.88%. The ONNX parity output reports a maximum absolute logit error of 1.689301e-06.
 
-## Full training workflow
+The inspected metadata was a `no_train` CSV without a Train field. The preparation script therefore used seeded patient-level 70/15/15 train/validation/test splitting (seed 42). Do not describe this as preserving an official source Train/Test partition. Confirm that this split protocol is accepted for the assessment.
 
-The full pipeline requires:
-1. The assessment-approved dataset and its metadata.
-2. A CUDA-capable NVIDIA environment for practical model training and TensorRT.
-3. A verified patient/study-level split, with no patient overlap between train, validation and test.
-4. Execution of training, held-out evaluation, ONNX parity validation and target-GPU TensorRT benchmarking.
+## Full pipeline and hardware
 
-The Google Drive archive previously referenced in the project is not available to GitHub Actions by its Drive file ID unless it is made accessible through an authenticated integration or placed at an authorized download endpoint. Do not put Google Drive credentials or access tokens in source code.
+The full pipeline requires the assessment-approved dataset and metadata, patient/study-level separation, training, held-out evaluation, ONNX parity validation and target-GPU TensorRT benchmarking. Standard GitHub-hosted runners are CPU machines and do not provide a general-purpose CUDA GPU for this workload.
 
 ## Local/Colab commands
 
-Install requirements and inspect the dataset layout first. For a verified ImageFolder dataset:
+From the repository root, install requirements and validate the prepared ImageFolder splits:
 
 ```bash
 PYTHONPATH=src python -m deepecho.data --data-dir /path/to/splits
@@ -26,12 +22,20 @@ PYTHONPATH=src python -m deepecho.export_onnx --checkpoint artifacts/best.pt --o
 PYTHONPATH=src python -m deepecho.validate_onnx --onnx artifacts/deepecho.onnx --checkpoint artifacts/best.pt
 ```
 
-TensorRT scripts require NVIDIA TensorRT Python bindings and a compatible NVIDIA GPU. Build and benchmark on the target deployment platform.
+After installing ONNX Runtime, run the new measured PyTorch/ONNX Runtime benchmark on the same machine:
+
+```bash
+PYTHONPATH=src python -m deepecho.benchmark_runtime --checkpoint artifacts/best.pt --onnx artifacts/deepecho.onnx --device cuda --batch-sizes 1 8 32 --warmup 30 --iterations 100 --output results/runtime_comparison.csv
+```
+
+If CUDA is unavailable, use `--device cpu`. The script records mean, p50 and p95 batch latency, throughput and maximum absolute logit error. Do not compare measurements made on different hardware as if they were a controlled speed comparison.
+
+TensorRT requires matching NVIDIA TensorRT/CUDA bindings and a compatible NVIDIA GPU. Build and benchmark the engine on the intended deployment target; the engine is hardware-specific.
 
 ## Reporting integrity
 
-No accuracy, F1, latency, model checkpoint or TensorRT speedup should be reported until the corresponding command has run successfully on the approved dataset. Keep generated patient data, archives and model artifacts out of Git unless the dataset license and assessment instructions explicitly permit redistribution.
+Do not invent latency, TensorRT, patient counts or class counts. Record the dataset version, split policy, seed, hardware, software versions, image size, batch size, warm-up and timed iterations. Keep identifiable patient data, archives and model artifacts out of Git unless licensing and assessment instructions explicitly permit redistribution.
 
 ## Safety
 
-This is a research/engineering prototype, not a medical device. It is not intended for diagnosis or clinical decision-making.
+This is a research/engineering prototype, not a medical device. It is not intended for diagnosis, screening, triage or clinical decision-making.
