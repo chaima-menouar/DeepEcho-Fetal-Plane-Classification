@@ -1,0 +1,12 @@
+                 precision    recall  f1-score   support
+
+  Fetal abdomen       0.91      0.94      0.92        96
+    Fetal brain       0.99      1.00      0.99       453
+    Fetal femur       0.86      0.95      0.90       165
+   Fetal thorax       0.93      0.96      0.94       273
+Maternal cervix       1.00      1.00      1.00       266
+          Other       0.96      0.91      0.93       645
+
+       accuracy                           0.95      1898
+      macro avg       0.94      0.96      0.95      1898
+   weighted avg       0.96      0.95      0.95      1898
