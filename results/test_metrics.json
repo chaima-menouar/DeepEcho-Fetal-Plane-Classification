@@ -1,0 +1,10 @@
+{
+  "split": "test",
+  "samples": 1898,
+  "classes": ["Fetal abdomen", "Fetal brain", "Fetal femur", "Fetal thorax", "Maternal cervix", "Other"],
+  "accuracy": 0.9546891464699684,
+  "macro_precision": 0.9402151218828342,
+  "macro_recall": 0.9585631223038816,
+  "macro_f1": 0.948799073922093,
+  "checkpoint_epoch": 8
+}
