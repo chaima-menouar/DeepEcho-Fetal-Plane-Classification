@@ -2,40 +2,32 @@
 
 ## Current saved run
 
-The saved Drive artifacts contain a ResNet-18 checkpoint, 15-epoch history, class map, held-out test report and ONNX export. Test set: 1,898 images; accuracy 95.47%; macro F1 94.88%. The ONNX parity output reports a maximum absolute logit error of 1.689301e-06.
+The private Google Drive folder `DeepEcho_results` contains:
+- ResNet-18 checkpoint: `artifacts/best.pt`
+- 15-epoch training history: `artifacts/history.json`
+- Class mapping: `artifacts/classes.json`
+- ONNX model and external tensor data: `artifacts/deepecho.onnx` and `artifacts/deepecho.onnx.data`
+- Held-out test report, metrics JSON and confusion-matrix PNG in `reports/`
+- Final runtime benchmark CSV: `reports/runtime_comparison_final.csv`
 
-The inspected metadata was a `no_train` CSV without a Train field. The preparation script therefore used seeded patient-level 70/15/15 train/validation/test splitting (seed 42). Do not describe this as preserving an official source Train/Test partition. Confirm that this split protocol is accepted for the assessment.
+Test set: 1,898 images; accuracy 95.47%; macro F1 94.88%. The saved history has 15 epochs; best checkpoint epoch is 8. ONNX parity passed in the saved validation output with maximum absolute logit error 1.689301e-06.
 
-## Full pipeline and hardware
+## Dataset split provenance
 
-The full pipeline requires the assessment-approved dataset and metadata, patient/study-level separation, training, held-out evaluation, ONNX parity validation and target-GPU TensorRT benchmarking. Standard GitHub-hosted runners are CPU machines and do not provide a general-purpose CUDA GPU for this workload.
+The inspected metadata was `FETAL_PLANES_DB_data_no_train.csv`, without a `Train` field. The preparation script therefore used a seeded patient-level 70/15/15 train/validation/test split (seed 42), not an official source Train/Test assignment. The script groups images by `Patient_num` and asserts disjoint patient IDs. Exact patient counts per split were not retained in the inspected Drive artifacts; retain the preparation log or generate a split manifest before final submission. Confirm the assessment's accepted dataset and split protocol.
 
-## Local/Colab commands
+## Runtime benchmark interpretation
 
-From the repository root, install requirements and validate the prepared ImageFolder splits:
+The final benchmark measured PyTorch on CUDA (Colab T4) and ONNX Runtime on CPU, with 30 warm-up and 100 timed iterations at image size 224 and batch sizes 1, 8 and 32. The raw measurements are in `results/runtime_comparison_final.csv`. Because the runtimes used different devices, do not interpret them as a controlled same-device speedup/slowdown. See `results/runtime_comparison.md`.
 
-```bash
-PYTHONPATH=src python -m deepecho.data --data-dir /path/to/splits
-PYTHONPATH=src python -m deepecho.train --data-dir /path/to/splits --output-dir artifacts --epochs 30 --batch-size 32
-PYTHONPATH=src python -m deepecho.evaluate --data-dir /path/to/splits --checkpoint artifacts/best.pt --split test --output-dir reports
-PYTHONPATH=src python -m deepecho.export_onnx --checkpoint artifacts/best.pt --output artifacts/deepecho.onnx
-PYTHONPATH=src python -m deepecho.validate_onnx --onnx artifacts/deepecho.onnx --checkpoint artifacts/best.pt
-```
+## Reproducibility caveat
 
-After installing ONNX Runtime, run the new measured PyTorch/ONNX Runtime benchmark on the same machine:
+The saved history and checkpoint are retained in Drive. However, the current tracked `src/deepecho/train.py` does not fully match all training details described in the earlier technical PDF (including scheduler/early-stopping and augmentation details). Archive and reconcile the exact training script/configuration used for the saved checkpoint before claiming exact code-level reproducibility.
 
-```bash
-PYTHONPATH=src python -m deepecho.benchmark_runtime --checkpoint artifacts/best.pt --onnx artifacts/deepecho.onnx --device cuda --batch-sizes 1 8 32 --warmup 30 --iterations 100 --output results/runtime_comparison.csv
-```
+## TensorRT
 
-If CUDA is unavailable, use `--device cpu`. The script records mean, p50 and p95 batch latency, throughput and maximum absolute logit error. Do not compare measurements made on different hardware as if they were a controlled speed comparison.
+TensorRT requires matching NVIDIA TensorRT/CUDA bindings and a compatible NVIDIA GPU. No TensorRT engine or validation result is present in the inspected Drive artifacts. Build and benchmark only on the intended compatible deployment target; do not claim TensorRT results unless actually measured.
 
-TensorRT requires matching NVIDIA TensorRT/CUDA bindings and a compatible NVIDIA GPU. Build and benchmark the engine on the intended deployment target; the engine is hardware-specific.
+## Safety and reporting integrity
 
-## Reporting integrity
-
-Do not invent latency, TensorRT, patient counts or class counts. Record the dataset version, split policy, seed, hardware, software versions, image size, batch size, warm-up and timed iterations. Keep identifiable patient data, archives and model artifacts out of Git unless licensing and assessment instructions explicitly permit redistribution.
-
-## Safety
-
-This is a research/engineering prototype, not a medical device. It is not intended for diagnosis, screening, triage or clinical decision-making.
+Do not invent latency, TensorRT, patient counts or class counts. Keep identifiable patient data, archives and model artifacts out of Git unless licensing and assessment instructions explicitly permit redistribution. This is a research/engineering prototype, not a medical device, and is not intended for diagnosis, screening, triage or clinical decision-making.
