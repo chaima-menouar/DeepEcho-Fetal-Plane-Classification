@@ -66,7 +66,13 @@ def main() -> None:
         raise RuntimeError("Install onnxruntime before benchmarking ONNX Runtime") from exc
 
     available = ort.get_available_providers()
-    if device.type == "cuda" and "CUDAExecutionProvider" in available:
+    if device.type == "cuda":
+        if "CUDAExecutionProvider" not in available:
+            raise RuntimeError(
+                "ONNX Runtime CUDAExecutionProvider is unavailable. Install a CUDA-compatible "
+                "onnxruntime-gpu build, or rerun with --device cpu for a fair CPU comparison. "
+                f"Available providers: {available}"
+            )
         providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
         ort_device = "cuda"
     else:
